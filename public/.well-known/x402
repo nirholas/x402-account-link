@@ -1,7 +1,7 @@
 {
   "x402Version": 1,
   "name": "x402-account-link",
-  "description": "One-time account linking vault for agent flows — encrypted credential links with scoped, expiring access tokens",
+  "description": "Self-hosted credential vault for AI agents: encrypted account links and scoped, expiring access tokens, priced per call over x402",
   "resources": [
     {
       "resource": "POST /links",
@@ -106,7 +106,7 @@
     },
     {
       "resource": "GET /links/{id}/token",
-      "description": "Mint a scoped, expiring access token for a link (owner-wallet EIP-191 auth). The token is returned in the response body.",
+      "description": "Mint a scoped, expiring access token for a link (owner-wallet EIP-191 signature, required only when ALLOW_UNSIGNED_OWNER=false). The token is returned in the response body.",
       "price": "$0.002",
       "networks": [
         "base-sepolia",
@@ -175,7 +175,7 @@
       }
     }
   ],
-  "paymentRails": "Pay in USDC on Base or Solana — your client picks the rail.",
+  "paymentRails": "Pay in USDC on Base or Solana; your client picks the rail.",
   "accepts": [
     {
       "network": "base-sepolia",

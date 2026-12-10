@@ -118,5 +118,7 @@ Dual-rail: `accepts` always lists **both** USDC on Base and USDC on Solana. Pay 
 }
 ```
 
+The Solana `feePayer` shown is the shipped default, PayAI's devnet account. For `solana` (mainnet) set `SOLANA_FEE_PAYER` to the mainnet account listed at `https://facilitator.payai.network/supported`. Payment is verified and settled before the route handler runs, so a `4xx` from a paid route is still charged.
+
 On success the `200` carries the artifact in the body and the receipt in `X-PAYMENT-RESPONSE`
 (base64 JSON: `{success, rail, network, transaction, payer}`).

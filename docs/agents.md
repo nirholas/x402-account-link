@@ -22,7 +22,9 @@ unpaid request with a single `402` whose `accepts` array carries both:
 
 Verification and settlement go to the rail's facilitator (`FACILITATOR_URL` for EVM,
 `SOLANA_FACILITATOR_URL` for Solana) — the server never holds a key and the Solana lane's
-sponsor pays the SOL fee, so a paying agent needs only USDC.
+sponsor pays the SOL fee, so a paying agent needs only USDC. The sponsor is `SOLANA_FEE_PAYER`, whose
+default is the facilitator's devnet account: on Solana mainnet set it to the mainnet one listed at
+`https://facilitator.payai.network/supported` (`CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww` on 2026-12-10).
 
 Any x402 client works. With `x402-fetch` on the EVM rail:
 

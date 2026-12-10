@@ -14,7 +14,7 @@ address from the 402 response, and wait for an explicit yes.
 
 ## Run the vault
 
-Self-hosted, from a clone (Node 18+):
+Self-hosted, from a clone (Node `^22.20.0 || >=24.5.0`):
 
 ```bash
 git clone https://github.com/nirholas/x402-account-link

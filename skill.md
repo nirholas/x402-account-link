@@ -73,8 +73,8 @@ Every paid route answers an unpaid request with one `402` whose `accepts` array 
 
 | rail | network | asset | payTo | facilitator |
 |---|---|---|---|---|
-| EVM | `base-sepolia` (default) or `base` | USDC | `0x40252CFDF8B20Ed757D61ff157719F33Ec332402` | `https://x402.org/facilitator` |
-| Solana | `solana` (default) or `solana-devnet` | USDC | `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW` | `https://facilitator.payai.network` |
+| EVM | `base-sepolia` (default) or `base` | USDC | `0x40252CFDF8B20Ed757D61ff157719F33Ec332402` | `https://x402.org/facilitator` (test networks only; use `https://facilitator.payai.network` with `NETWORK=base`) |
+| Solana | `solana` (default) or `solana-devnet` | USDC | `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW` | `https://facilitator.payai.network` (set `SOLANA_FEE_PAYER` to the mainnet fee payer on `solana`) |
 
 Flow: call the route → receive `402` with `accepts` → pick the entry your wallet supports → sign the USDC payment (EIP-3009 authorization on EVM, SPL `transferChecked` on Solana) → retry with the base64 `X-PAYMENT` header. The artifact comes back in the `200` body and the settlement receipt (`{rail, network, transaction, payer}`) in the `X-PAYMENT-RESPONSE` header.
 

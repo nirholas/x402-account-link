@@ -1,7 +1,7 @@
 {
   "name": "x402-account-link",
   "version": "0.1.0",
-  "description": "One-time account linking vault for agent flows — encrypted credential links with scoped, expiring access tokens",
+  "description": "Self-hosted credential vault for AI agents: AES-256-GCM encrypted account links and scoped, expiring access tokens, priced per call in USDC on Base or Solana over x402",
   "author": "nirholas <nichxbt@gmail.com>",
   "type": "module",
   "license": "Apache-2.0",
@@ -23,7 +23,12 @@
     "vault",
     "account-linking",
     "aes-gcm",
-    "access-tokens"
+    "access-tokens",
+    "express",
+    "typescript",
+    "credential-vault",
+    "scoped-tokens",
+    "claude-code-plugin"
   ],
   "main": "dist/server.js",
   "scripts": {

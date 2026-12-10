@@ -98,7 +98,7 @@ curl "http://localhost:4036/links/$LINK_ID/token?scope=booking:read" \
 
 ```ini
 NETWORK=base
-FACILITATOR_URL=https://your-mainnet-facilitator.example
+FACILITATOR_URL=https://facilitator.payai.network   # x402.org lists only test networks
 ```
 
 Payments switch to real USDC on Base mainnet. Set strong `SIGNING_SECRET` and `VAULT_KEY`,
