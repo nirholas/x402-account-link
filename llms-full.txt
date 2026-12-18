@@ -28,7 +28,7 @@ curl -si -X POST http://localhost:4036/links -H 'content-type: application/json'
   -d '{"owner":"0x0000000000000000000000000000000000000001","service":"acme-crm","scopes":["crm:read"],"credentials":{"apiKey":"k"}}'
 ```
 
-The second call answers `402 Payment Required` with `{"x402Version":1,"error":...,"accepts":[...]}`: one entry per rail, with `maxAmountRequired` (`"10000"` is $0.01 in USDC base units), `asset` and `payTo`. To run the agent flow with a funded Base Sepolia wallet (testnet USDC from [faucet.circle.com](https://faucet.circle.com)), run this while the server is up:
+The second call answers `402 Payment Required` with `{"x402Version":2,"error":...,"accepts":[...]}`: one entry per rail, with `amount` (`"10000"` is $0.01 in USDC atomic units, 6 decimals), `asset` and `payTo`. The same object is sent base64-encoded in the `PAYMENT-REQUIRED` header. To run the agent flow with a funded Base Sepolia wallet (testnet USDC from [faucet.circle.com](https://faucet.circle.com)), run this while the server is up:
 
 ```bash
 PRIVATE_KEY=0xAgentWallet npm run client
@@ -50,17 +50,16 @@ A link expires after 30 days by default (`ttlSeconds`, from 60 seconds to 365 da
 
 ## Payment rails
 
-Every paid route answers an unpaid request with a `402` whose `accepts[]` has one entry per configured rail: USDC on Base (EIP-3009) or USDC on Solana (SPL `transferChecked`). The client retries with the `X-PAYMENT` header, the rail's facilitator verifies and settles, and the receipt comes back in `X-PAYMENT-RESPONSE`.
+Every paid route answers an unpaid request with a `402` whose `accepts[]` has one entry per configured rail: USDC on Base (EIP-3009) or USDC on Solana (SPL `transferChecked`). The client retries with the payment in the `PAYMENT-SIGNATURE` header (x402 v2; a v1 `X-PAYMENT` header gets a 402 asking for the upgrade). The facilitator verifies the payment, the route runs, and the payment is settled only if the route answered below 400. The receipt (the facilitator's `SettleResponse`: `success`, `transaction`, `network`, `payer`) comes back in `PAYMENT-RESPONSE`.
 
-**Order of operations: the payment settles before the request is validated.** `src/payments.ts` verifies and settles in the middleware and only then calls the route handler. A paid call that the handler rejects (invalid `owner`, `service`, `scopes` or `credentials` on `POST /links`, or an unknown, revoked or expired link, a scope the link does not grant, or a failed owner signature on `GET /links/:id/token`) has already been charged. Validate the request yourself before paying. The free `GET /links/:id` shows whether a link exists, is revoked or expired.
+**Order of operations: a rejected request is not charged.** `src/payments.ts` verifies the payment in the middleware, runs the route handler, and settles only on a 2xx/3xx answer. A paid call that the handler rejects (invalid `owner`, `service`, `scopes` or `credentials` on `POST /links`, or an unknown, revoked or expired link, a scope the link does not grant, or a failed owner signature on `GET /links/:id/token`) gets its 4xx without a `PAYMENT-RESPONSE`, and the signed payment is never submitted. If settlement fails after the handler ran, the buyer gets a 402 instead of the link record or token.
 
-What the defaults really do (checked 2026-12-10):
+What the defaults do:
 
-- **Base** defaults to `base-sepolia` (testnet) with `https://x402.org/facilitator`. `NETWORK=base` switches to mainnet.
-- **Solana** defaults to **mainnet** (`solana`) with `https://facilitator.payai.network`. Only the exact value `SOLANA_NETWORK=devnet` selects `solana-devnet`.
-- **The default Solana fee payer is the devnet one.** `SOLANA_FEE_PAYER` defaults to `2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4` and is advertised as `extra.feePayer` in the Solana entry. PayAI's `/supported` lists that account for `solana-devnet` and `CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww` for `solana` (mainnet). With the defaults, the Solana entry is a mainnet payment that names the devnet fee payer, so the facilitator is not expected to accept it. For mainnet set `SOLANA_FEE_PAYER=CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww`, or set `SOLANA_NETWORK=devnet` to test with the default.
-- The facilitators are not interchangeable. `https://x402.org/facilitator/supported` lists only test networks (for v1: `base-sepolia` and `solana-devnet`). `https://facilitator.payai.network/supported` lists v1 `exact` for `base`, `base-sepolia`, `solana` and `solana-devnet`. For Base mainnet set `NETWORK=base` and `FACILITATOR_URL=https://facilitator.payai.network`. Check the facilitator's `/supported` before going live.
-- The receive addresses default to public ones of the suite, not yours. A default install offers a testnet Base rail next to a mainnet Solana rail, so a client that pays the Solana entry sends real USDC to `SOLANA_PAY_TO_ADDRESS`. Set both addresses before you expose the server. The startup banner notes while the defaults are active.
+- **Base** defaults to Base Sepolia (`eip155:84532`, testnet). `NETWORK=base` switches to Base mainnet (`eip155:8453`).
+- **Solana** follows the Base side unless `SOLANA_NETWORK` is set: Solana Devnet (`solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1`) next to Base Sepolia, Solana mainnet (`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`) next to Base mainnet. Both rails default to testnets.
+- **One facilitator settles both rails.** Unset, `FACILITATOR_URL` is `https://x402.org/facilitator` on testnets (Base Sepolia and Solana Devnet only) and `https://facilitator.payai.network` on mainnet (free, no key). At startup the server reads the facilitator's `/supported` list and leaves out any rail it cannot settle. The Solana fee payer (`extra.feePayer`) also comes from that list, so a Solana buyer needs USDC but no SOL.
+- The receive addresses default to public ones of the suite, not yours. Set both addresses before you expose the server. The startup banner notes while the defaults are active.
 - A rail whose `payTo` is not a valid address is omitted from `accepts` and the other rail keeps running.
 
 ## Security defaults
@@ -83,11 +82,9 @@ Links persist to `data/links.json` (file store, no database).
 |---|---|---|
 | `PAY_TO_ADDRESS` | suite public Base address | USDC receive address on Base |
 | `SOLANA_PAY_TO_ADDRESS` | suite public Solana address | USDC receive address on Solana |
-| `NETWORK` | `base-sepolia` | `base-sepolia` or `base` |
-| `SOLANA_NETWORK` | mainnet (`solana`) | `devnet` selects `solana-devnet` |
-| `FACILITATOR_URL` | `https://x402.org/facilitator` | Facilitator for the Base rail |
-| `SOLANA_FACILITATOR_URL` | `https://facilitator.payai.network` | Facilitator for the Solana rail |
-| `SOLANA_FEE_PAYER` | devnet sponsor `2wKup...DBg4` | `extra.feePayer` in the Solana 402 entry |
+| `NETWORK` | `base-sepolia` | `base-sepolia` or `base`, or a CAIP-2 id (`eip155:84532`, `eip155:8453`) |
+| `SOLANA_NETWORK` | follows `NETWORK` (Devnet with Base Sepolia, mainnet with Base) | `devnet` or `mainnet-beta`, or a CAIP-2 id |
+| `FACILITATOR_URL` | `https://x402.org/facilitator` on testnets, `https://facilitator.payai.network` on mainnet | Facilitator that verifies and settles both rails |
 | `SIGNING_SECRET`, `VAULT_KEY`, `ALLOW_UNSIGNED_OWNER` | see above | Security settings |
 | `PORT` | `4036` | Listen port |
 
@@ -112,11 +109,11 @@ $0.01 to create a link and $0.002 per token mint, both in USDC. Metadata, challe
 
 ### Which chains and wallets work?
 
-USDC on Base (`base-sepolia` by default, `base` with `NETWORK=base`) and on Solana (mainnet by default, `solana-devnet` with `SOLANA_NETWORK=devnet`). Agents use any x402 v1 client, for example `x402-fetch` with a `viem` wallet on Base. See "Payment rails" for what has to be set for Solana mainnet.
+USDC on Base (Base Sepolia by default, Base mainnet with `NETWORK=base`) and on Solana (Devnet by default, mainnet when `NETWORK=base` or `SOLANA_NETWORK=mainnet-beta`). Agents use any x402 v2 client, for example `@x402/fetch` with a `viem` wallet on Base or a Solana signer. See "Payment rails".
 
 ### Am I charged if my request is rejected?
 
-Yes, today. Payment is settled before the handler runs, so a 400, 401, 403, 404 or 410 from `POST /links` or `GET /links/:id/token` comes after the charge. See "Payment rails".
+No. The payment is verified first and settled only after the route answers below 400, so a 400, 401, 403, 404 or 410 from `POST /links` or `GET /links/:id/token` costs nothing. See "Payment rails".
 
 ### Can an agent read the stored credentials back?
 

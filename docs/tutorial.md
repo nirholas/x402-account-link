@@ -51,7 +51,10 @@ curl -i -X POST http://localhost:4036/links \
 You get `402 Payment Required` with an `accepts` array holding **two** entries — USDC on
 Base and USDC on Solana — each describing exactly what to pay (amount in atomic units,
 network, asset address, payTo). That JSON *is* the x402 protocol. Your client picks the rail
-its wallet supports; the server settles whichever one comes back in `X-PAYMENT`.
+its wallet supports and sends it back in `PAYMENT-SIGNATURE`. The server verifies it, runs
+the route, and settles only if the route answered below 400, so a rejected request costs nothing.
+(Networks are CAIP-2 ids: `eip155:84532` is Base Sepolia, `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1`
+is Solana Devnet. The same challenge is also in the base64 `PAYMENT-REQUIRED` header.)
 
 ## 5. A paid call with the example client
 
@@ -67,7 +70,7 @@ The client:
 2. `GET /links/:id/token?scope=booking:read` — pays $0.002, prints the **minted token**.
 3. `POST /verify-token` — free introspection showing the token is valid and scoped.
 
-Each paid response also prints the decoded `X-PAYMENT-RESPONSE` settlement receipt
+Each paid response also prints the decoded `PAYMENT-RESPONSE` settlement receipt
 (transaction hash, network, payer).
 
 ## 6. Reading the artifact
@@ -98,8 +101,9 @@ curl "http://localhost:4036/links/$LINK_ID/token?scope=booking:read" \
 
 ```ini
 NETWORK=base
-FACILITATOR_URL=https://facilitator.payai.network   # x402.org lists only test networks
 ```
 
-Payments switch to real USDC on Base mainnet. Set strong `SIGNING_SECRET` and `VAULT_KEY`,
+Both rails switch to mainnet (Solana follows the Base side unless `SOLANA_NETWORK` is set) and
+the default facilitator becomes `https://facilitator.payai.network`, which settles both;
+`x402.org/facilitator` settles only test networks. Payments are then real USDC. Set strong `SIGNING_SECRET` and `VAULT_KEY`,
 turn off `ALLOW_UNSIGNED_OWNER`, and put the vault behind TLS — it stores credentials.

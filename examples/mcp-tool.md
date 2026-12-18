@@ -1,7 +1,7 @@
 # Exposing x402-account-link as an MCP tool for Claude
 
 Model Context Protocol (MCP) lets Claude call this vault as a tool. The pattern below wraps
-the two paid routes with `x402-fetch`, so every tool call pays per use — no API keys.
+the two paid routes with `@x402/fetch`, so every tool call pays per use — no API keys.
 
 > Ready-made alternative: [x402-mcp-commerce](https://github.com/nirholas/x402-mcp-commerce)
 > is a full MCP server for the whole x402 suite; this page shows the minimal DIY version.
@@ -14,11 +14,13 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { privateKeyToAccount } from "viem/accounts";
-import { wrapFetchWithPayment } from "x402-fetch";
+import { ExactEvmScheme } from "@x402/evm/exact/client";
+import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
 
 const BASE_URL = process.env.ACCOUNT_LINK_URL || "http://localhost:4036";
 const account = privateKeyToAccount(process.env.PRIVATE_KEY as `0x${string}`);
-const payFetch = wrapFetchWithPayment(fetch, account);
+const client = new x402Client().register("eip155:*", new ExactEvmScheme(account));
+const payFetch = wrapFetchWithPayment(fetch, client);
 
 const server = new McpServer({ name: "x402-account-link", version: "0.1.0" });
 

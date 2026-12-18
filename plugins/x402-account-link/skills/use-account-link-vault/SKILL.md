@@ -25,7 +25,8 @@ npm run dev        # tsx src/server.ts, listens on :4036 (PORT overrides)
 Environment: `SIGNING_SECRET` (HMAC key for records and tokens), `VAULT_KEY` (AES-256-GCM key
 material, falls back to `SIGNING_SECRET`), `ALLOW_UNSIGNED_OWNER=false` to require real EIP-191 owner
 signatures (default `true` for demos), `PAY_TO_ADDRESS` and `NETWORK` (`base-sepolia` default, or
-`base`), `SOLANA_PAY_TO_ADDRESS` and `SOLANA_NETWORK`, `FACILITATOR_URL`, `SOLANA_FACILITATOR_URL`.
+`base`), `SOLANA_PAY_TO_ADDRESS` and `SOLANA_NETWORK` (follows `NETWORK`: Devnet with Base Sepolia),
+`FACILITATOR_URL` (one facilitator for both rails; defaults to x402.org on testnets, PayAI on mainnet).
 Set your own secrets and addresses for anything beyond a local demo. `npm run build` then
 `npm start` runs the compiled server.
 
@@ -49,9 +50,10 @@ Token query params: `scope` (comma-separated subset of the link's scopes) and `t
 ## Paying
 
 An unpaid request to a paid route returns 402 with an `accepts` array listing both rails. Sign the
-entry your wallet supports and retry with the base64 `X-PAYMENT` header. The receipt comes back in
-`X-PAYMENT-RESPONSE`. The repo's reference client (`npm run client`, `examples/agent-client.ts`)
-uses `x402-fetch` with `PRIVATE_KEY` for a Base Sepolia wallet and `BASE_URL`.
+entry your wallet supports and retry with the base64 `PAYMENT-SIGNATURE` header (x402 v2). The payment
+settles only if the route answers below 400; the receipt comes back in `PAYMENT-RESPONSE`. The repo's
+reference client (`npm run client`, `examples/agent-client.ts`) uses `@x402/fetch` with `PRIVATE_KEY`
+for a Base Sepolia wallet and `BASE_URL`.
 
 ## Example
 

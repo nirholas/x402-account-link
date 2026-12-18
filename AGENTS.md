@@ -14,7 +14,8 @@ An Express service (TypeScript, port 4036) that stores account credentials encry
 ## Repository layout
 
 - `src/server.ts`: routes, prices (`PRICES`) and the paywall wiring
-- `src/payments.ts`: dual-rail 402 challenge, facilitators, verify and settle (both run before the route handler)
+- `src/payments.ts`: dual-rail paywall: 402 challenge, verify before the route handler, settle after it only on a status below 400
+- `src/x402.ts`: shared x402 v2 protocol layer on the official `@x402/*` packages (headers, CAIP-2 networks, facilitator, Bazaar extension); do not edit per repo
 - `src/service.ts`: link creation, token minting, verification, revocation and the owner-signature check (imports `viem`)
 - `src/crypto.ts`: AES-256-GCM encryption, key derived with scrypt from `VAULT_KEY`
 - `src/sign.ts`: HMAC signing of link proofs and tokens with `SIGNING_SECRET`
@@ -42,8 +43,8 @@ There is no test or lint script: run `npm run build` (tsc) before you consider a
 ## Conventions
 
 - Keep `openapi.json`, `public/openapi.json`, `skill.md`, `public/.well-known/x402`, `docs/api.md` and `src/schemas.ts` consistent when a route or field changes.
-- Known gap: `src/payments.ts` settles the payment before the handler runs, so a 4xx from a paid route is still charged. A fix settles only after a `2xx`; do not document the current order as intended.
-- Defaults are public (`SIGNING_SECRET`, `VAULT_KEY`, pay-to addresses, devnet `SOLANA_FEE_PAYER` on a mainnet default). Never present them as production-safe.
+- `src/payments.ts` settles a payment only after the route answered below 400, so a 4xx from a paid route is not charged. Keep it that way.
+- Defaults are public (`SIGNING_SECRET`, `VAULT_KEY`, pay-to addresses) and both rails default to testnets. Never present them as production-safe.
 - Node range is `^22.20.0 || >=24.5.0` (`engines`).
 - TypeScript runs in strict mode; do not loosen `tsconfig.json` to make an error go away.
 - `.env` files are gitignored; never commit credentials, and read configuration from environment variables.

@@ -94,9 +94,9 @@
     <h2>How x402 works here</h2>
     <div class="flow">
       <div class="step"><span class="n">1 · 402</span><h3>Request</h3><p>Call a paid route. The vault answers <code>402 Payment Required</code> with exact USDC payment requirements.</p></div>
-      <div class="step"><span class="n">2 · Sign</span><h3>Pay</h3><p>The 402 offers <strong>two rails</strong>: USDC on Base and USDC on Solana. Your client signs whichever one its wallet supports and retries with <code>X-PAYMENT</code>.</p></div>
-      <div class="step"><span class="n">3 · Settle</span><h3>Verify</h3><p>That rail's facilitator verifies and settles on-chain, before the request is validated, so a rejected request is still charged. The server holds no payment key and pays no gas.</p></div>
-      <div class="step"><span class="n">4 · 200</span><h3>Artifact</h3><p>The signed link record or minted token arrives in the response body, receipt in <code>X-PAYMENT-RESPONSE</code>.</p></div>
+      <div class="step"><span class="n">2 · Sign</span><h3>Pay</h3><p>The 402 offers <strong>two rails</strong>: USDC on Base and USDC on Solana. Your client signs whichever one its wallet supports and retries with <code>PAYMENT-SIGNATURE</code>.</p></div>
+      <div class="step"><span class="n">3 · Settle</span><h3>Verify</h3><p>The facilitator verifies the payment, the route runs, and the payment settles on-chain only if the route answered below 400, so a rejected request is not charged. The server holds no payment key and pays no gas.</p></div>
+      <div class="step"><span class="n">4 · 200</span><h3>Artifact</h3><p>The signed link record or minted token arrives in the response body, receipt in <code>PAYMENT-RESPONSE</code>.</p></div>
     </div>
   </section>
 
@@ -116,15 +116,15 @@ PRIVATE_KEY=0xAgentWallet npx tsx examples/agent-client.ts</pre>
     <h2>Payment rails</h2>
     <table>
       <tr><th>Rail</th><th>Network</th><th>Asset</th><th>Pays to</th><th>Facilitator</th></tr>
-      <tr><td>EVM</td><td><code>base-sepolia</code> (default) · <code>base</code></td><td>USDC</td><td><code>0x40252CFDF8B20Ed757D61ff157719F33Ec332402</code></td><td><code>x402.org/facilitator</code></td></tr>
-      <tr><td>Solana</td><td><code>solana</code> (default) · <code>solana-devnet</code></td><td>USDC</td><td><code>WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW</code></td><td><code>facilitator.payai.network</code></td></tr>
+      <tr><td>EVM</td><td>Base Sepolia <code>eip155:84532</code> (default) · Base <code>eip155:8453</code></td><td>USDC</td><td><code>0x40252CFDF8B20Ed757D61ff157719F33Ec332402</code></td><td rowspan="2">one for both rails: <code>x402.org/facilitator</code> on testnets, <code>facilitator.payai.network</code> on mainnet</td></tr>
+      <tr><td>Solana</td><td>Solana Devnet <code>solana:EtWT…xqa1</code> (default) · Solana <code>solana:5eyk…KvdP</code></td><td>USDC</td><td><code>WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW</code></td></tr>
     </table>
     <p>Both entries appear in every 402. Pay in USDC on Base or Solana; your client picks the rail.</p>
   </section>
 
   <section>
     <h2>Defaults, as the code reads them</h2>
-    <p>Checked 2026-12-10. The defaults are a demo posture: Base runs on <code>base-sepolia</code> with the test-only <code>x402.org/facilitator</code>, while Solana defaults to <strong>mainnet</strong> through PayAI. The default <code>SOLANA_FEE_PAYER</code> is PayAI's devnet account, so for Solana mainnet set it to <code>CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww</code> (or set <code>SOLANA_NETWORK=devnet</code>). For Base mainnet set <code>NETWORK=base</code> and <code>FACILITATOR_URL=https://facilitator.payai.network</code>. Receive addresses default to the suite's public ones: set your own.</p>
+    <p>The defaults are a demo posture: both rails run on testnets (Base Sepolia and Solana Devnet) through the test-only <code>x402.org/facilitator</code>. <code>NETWORK=base</code> moves both rails to mainnet and the facilitator to PayAI; Solana follows the Base side unless <code>SOLANA_NETWORK</code> is set. The Solana fee payer comes from the facilitator, and rails the facilitator cannot settle are left out of the 402. Receive addresses default to the suite's public ones: set your own.</p>
     <p><code>SIGNING_SECRET</code> and <code>VAULT_KEY</code> default to public strings and <code>ALLOW_UNSIGNED_OWNER</code> defaults to <code>true</code>, so set real secrets and <code>false</code> before storing anything real. Links persist to <code>data/links.json</code>. Full detail in the <a href="https://github.com/nirholas/x402-account-link#readme">README</a>.</p>
   </section>
 

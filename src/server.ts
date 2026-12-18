@@ -1,8 +1,10 @@
 import "dotenv/config";
 import express from "express";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { paywall, railSummary, type RoutePrices } from "./payments.js";
 import { ROUTE_SCHEMAS } from "./schemas.js";
+import { liveManifest } from "./x402.js";
 import {
   VaultError,
   createLink,
@@ -32,6 +34,23 @@ app.use(express.json({ limit: "256kb" }));
 
 // Dual-rail x402: every paid route offers USDC on Base *and* USDC on Solana.
 app.use(paywall(PRICES));
+
+// Discovery manifest with the live rails (networks, payTo, facilitator) —
+// registered before express.static so it keeps an explicit application/json
+// content type (the file has no extension).
+const manifest = JSON.parse(readFileSync(join(process.cwd(), "public", ".well-known", "x402"), "utf8")) as Record<
+  string,
+  unknown
+>;
+app.get("/.well-known/x402", async (_req, res) => {
+  const doc = await liveManifest(manifest);
+  // The top-level `accepts` summary follows the live rails too.
+  const live = (doc.resources as { accepts?: { network: string; asset: string; payTo: string }[] }[])[0]?.accepts;
+  if (live?.length) {
+    doc.accepts = live.map((a) => ({ network: a.network, asset: "USDC", assetAddress: a.asset, payTo: a.payTo }));
+  }
+  res.type("application/json").send(JSON.stringify(doc, null, 2));
+});
 
 app.use(express.static(join(process.cwd(), "public"), { dotfiles: "allow" }));
 
